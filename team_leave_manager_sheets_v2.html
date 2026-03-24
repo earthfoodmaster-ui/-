@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>팀 연차 관리</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a18;min-height:100vh;padding:1.5rem}
+.app{max-width:960px;margin:0 auto}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:.5rem}
+h1{font-size:20px;font-weight:500}
+.header-btns{display:flex;gap:8px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #e0ddd6;margin-bottom:1.5rem;overflow-x:auto}
+.tab{padding:8px 16px;font-size:14px;cursor:pointer;border:none;background:none;color:#888780;border-bottom:2px solid transparent;white-space:nowrap;transition:all .15s;font-family:inherit}
+.tab.active{color:#1a1a18;border-bottom:2px solid #1a1a18;font-weight:500}
+.tab:hover{color:#1a1a18}
+.section{display:none}.section.active{display:block}
+.card{background:#fff;border:1px solid #e0ddd6;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem}
+.metric-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.25rem}
+@media(max-width:600px){.metric-row{grid-template-columns:repeat(2,1fr)}}
+.metric{background:#f5f5f3;border-radius:8px;padding:.9rem;text-align:center}
+.metric-label{font-size:11px;color:#888780;margin-bottom:4px}
+.metric-value{font-size:20px;font-weight:500}
+.metric-sub{font-size:11px;color:#b4b2a9;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;padding:8px 10px;color:#888780;font-weight:500;border-bottom:1px solid #e0ddd6;white-space:nowrap}
+tbody tr{border-bottom:1px solid #e0ddd6}
+tbody tr:last-child{border-bottom:none}
+tbody td{padding:9px 10px}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap}
+.badge-green{background:#EAF3DE;color:#27500A}
+.badge-amber{background:#FAEEDA;color:#633806}
+.badge-red{background:#FCEBEB;color:#791F1F}
+.badge-blue{background:#E6F1FB;color:#0C447C}
+.badge-gray{background:#F1EFE8;color:#444441}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+label{font-size:12px;color:#888780}
+select,input,textarea{padding:8px 10px;border:1px solid #d3d1c7;border-radius:8px;font-size:13px;background:#fff;color:#1a1a18;font-family:inherit;width:100%}
+textarea{resize:vertical;min-height:60px}
+.btn{padding:7px 14px;border:1px solid #d3d1c7;border-radius:8px;font-size:13px;cursor:pointer;background:#fff;color:#1a1a18;font-family:inherit;transition:all .15s}
+.btn:hover{background:#f5f5f3}.btn:active{transform:scale(.98)}
+.btn-primary{background:#1a1a18;color:#fff;border-color:#1a1a18}.btn-primary:hover{opacity:.85}
+.btn-approve{background:#EAF3DE;color:#27500A;border-color:#C0DD97}.btn-approve:hover{background:#C0DD97}
+.btn-reject{background:#FCEBEB;color:#791F1F;border-color:#F7C1C1}.btn-reject:hover{background:#F7C1C1}
+.btn-sm{padding:4px 10px;font-size:11px}
+.btn-danger{background:#FCEBEB;color:#791F1F;border-color:#F7C1C1}.btn-danger:hover{background:#F7C1C1}
+.btn-sync{padding:6px 14px;border:1px solid #d3d1c7;border-radius:8px;font-size:12px;cursor:pointer;background:#fff;color:#888780;display:flex;align-items:center;gap:6px}
+.btn-sync:hover{background:#f5f5f3}.btn-sync.loading{opacity:.6;pointer-events:none}
+.section-title{font-size:15px;font-weight:500;margin-bottom:1rem}
+.bar-bg{background:#f5f5f3;border-radius:4px;height:6px;flex:1;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px}
+.avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0}
+.filter-row{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap;align-items:center}
+.filter-row select{width:auto}
+.empty{text-align:center;padding:2rem;color:#888780;font-size:13px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1a1a18;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9999}
+.toast.show{opacity:1}
+.req-card{background:#fff;border:1px solid #e0ddd6;border-radius:12px;padding:1rem 1.25rem;margin-bottom:.75rem}
+.req-card.pending{border-left:3px solid #EF9F27}
+.req-card.approved{border-left:3px solid #639922}
+.req-card.rejected{border-left:3px solid #E24B4A}
+.req-header{display:flex;align-items:center;gap:8px;margin-bottom:.5rem}
+.req-meta{font-size:12px;color:#888780;margin-bottom:.5rem}
+.req-actions{display:flex;gap:6px;margin-top:.75rem}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-head{text-align:center;font-size:11px;color:#888780;padding:4px 0;font-weight:500}
+.cal-day{min-height:52px;border:1px solid #e0ddd6;border-radius:4px;padding:3px 4px;font-size:11px;background:#fff}
+.cal-day.empty{background:transparent;border-color:transparent}
+.cal-day.today{border-color:#378ADD;background:#E6F1FB}
+.day-num{font-size:11px;color:#888780;margin-bottom:2px}
+.cal-day.today .day-num{color:#185FA5;font-weight:500}
+.cal-day.weekend .day-num{color:#E24B4A}
+.leave-dot{font-size:9px;padding:1px 3px;border-radius:2px;margin-bottom:1px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nav-row{display:flex;align-items:center;gap:8px;margin-bottom:.75rem}
+.nav-title{font-size:15px;font-weight:500;flex:1;text-align:center}
+.member-chip{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;border:1px solid #e0ddd6;margin-bottom:6px}
+.pending-badge{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;background:#E24B4A;color:#fff;border-radius:50%;font-size:10px;font-weight:500;margin-left:4px}
+.setup-banner{background:#EAF3DE;border:1px solid #C0DD97;border-radius:12px;padding:1.25rem;margin-bottom:1.5rem}
+.setup-banner h2{font-size:14px;font-weight:500;color:#27500A;margin-bottom:.75rem}
+.setup-banner ol{padding-left:1.25rem;font-size:13px;color:#3B6D11;line-height:2.2}
+.accrual-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #e0ddd6;font-size:13px}
+.accrual-row:last-child{border-bottom:none}
+.info-box{background:#E6F1FB;border:1px solid #B5D4F4;border-radius:8px;padding:.75rem 1rem;font-size:12px;color:#185FA5;margin-bottom:1rem;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>팀 연차 관리</h1>
+    <div class="header-btns">
+      <button class="btn-sync" id="sync-btn" onclick="loadAll()">↻ 새로고침</button>
+      <button class="btn-sync" onclick="recalcAll()" title="적립 재계산">⟳ 적립 재계산</button>
+    </div>
+  </div>
+
+  <div class="setup-banner" id="setup-banner" style="display:none">
+    <h2>Google Sheets 연동 설정</h2>
+    <ol>
+      <li>Google Sheets 새 파일 생성</li>
+      <li>확장 프로그램 → Apps Script → <code>Code.gs</code> 코드 붙여넣기</li>
+      <li><code>setup()</code> 함수 실행 (최초 1회)</li>
+      <li>배포 → 새 배포 → 웹 앱 → 액세스: <b>모든 사용자</b></li>
+      <li>배포 URL을 아래에 붙여넣기</li>
+    </ol>
+    <input type="text" id="script-url-input" placeholder="https://script.google.com/macros/s/.../exec" style="margin-top:.75rem">
+    <br><button class="btn btn-primary" onclick="saveUrl()" style="margin-top:.5rem">저장 후 연결</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="sw('overview')" id="btab-overview">현황</button>
+    <button class="tab" onclick="sw('request')" id="btab-request">신청</button>
+    <button class="tab" onclick="sw('approve')" id="btab-approve">승인<span class="pending-badge" id="pending-badge" style="display:none">0</span></button>
+    <button class="tab" onclick="sw('calendar')" id="btab-calendar">캘린더</button>
+    <button class="tab" onclick="sw('absence')" id="btab-absence">결근</button>
+    <button class="tab" onclick="sw('history')" id="btab-history">내역</button>
+    <button class="tab" onclick="sw('settings')" id="btab-settings">팀원</button>
+  </div>
+
+  <!-- 현황 -->
+  <div class="section active" id="tab-overview">
+    <div class="metric-row" id="sum-metrics"></div>
+    <div class="card">
+      <div class="section-title">팀원별 연차 현황</div>
+      <table>
+        <thead><tr><th>이름</th><th>부서</th><th>입사일</th><th>총 적립</th><th>사용</th><th>잔여</th><th>사용률</th></tr></thead>
+        <tbody id="ov-tbody"><tr><td colspan="7" class="empty">로딩 중...</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="section-title">월별 적립 현황</div>
+      <div id="accrual-detail"></div>
+    </div>
+  </div>
+
+  <!-- 신청 -->
+  <div class="section" id="tab-request">
+    <div class="card">
+      <div class="section-title">연차/반차 신청</div>
+      <div class="form-row">
+        <div class="form-group"><label>신청자</label><select id="req-member" onchange="renderMyRequests()"></select></div>
+        <div class="form-group"><label>종류</label>
+          <select id="req-type" onchange="onTypeChange()">
+            <option value="annual">연차</option>
+            <option value="half-am">반차 — 오전</option>
+            <option value="half-pm">반차 — 오후</option>
+            <option value="sick">병가</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row" id="date-range-row">
+        <div class="form-group"><label>시작일</label><input type="date" id="req-start" onchange="calcPreview()"></div>
+        <div class="form-group"><label>종료일</label><input type="date" id="req-end" onchange="calcPreview()"></div>
+      </div>
+      <div class="form-row" id="half-date-row" style="display:none">
+        <div class="form-group"><label>날짜</label><input type="date" id="req-half-date"></div>
+        <div class="form-group"><label>시간</label>
+          <select id="req-half-time" disabled style="color:#888780">
+            <option value="am">오전 09:00 ~ 13:00</option>
+            <option value="pm">오후 13:00 ~ 18:00</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:10px"><label>사유</label>
+        <textarea id="req-reason" placeholder="신청 사유를 입력해주세요..."></textarea>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="btn btn-primary" onclick="submitRequest()">신청하기</button>
+        <span id="req-preview" style="font-size:13px;color:#888780"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">내 신청 현황</div>
+      <div id="my-requests-list"></div>
+    </div>
+  </div>
+
+  <!-- 승인 -->
+  <div class="section" id="tab-approve">
+    <div class="filter-row">
+      <select id="ap-filter" onchange="renderApprove()">
+        <option value="pending">대기 중</option><option value="all">전체</option>
+        <option value="approved">승인됨</option><option value="rejected">반려됨</option>
+      </select>
+      <select id="ap-member" onchange="renderApprove()"><option value="">전체 팀원</option></select>
+    </div>
+    <div id="approve-list"></div>
+  </div>
+
+  <!-- 캘린더 -->
+  <div class="section" id="tab-calendar">
+    <div class="nav-row">
+      <button class="btn btn-sm" onclick="calNav(-1)">◀</button>
+      <span class="nav-title" id="cal-title"></span>
+      <button class="btn btn-sm" onclick="calNav(1)">▶</button>
+    </div>
+    <div class="filter-row">
+      <select id="cal-filter" onchange="renderCal()"><option value="">전체 팀원</option></select>
+      <select id="cal-status" onchange="renderCal()">
+        <option value="approved">승인된 일정</option><option value="all">신청 포함</option>
+      </select>
+    </div>
+    <div class="card" style="padding:.75rem">
+      <div class="cal-grid" id="cal-heads" style="margin-bottom:2px"></div>
+      <div class="cal-grid" id="cal-body"></div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:.5rem;flex-wrap:wrap">
+      <span style="font-size:12px;color:#888780;display:flex;align-items:center;gap:4px"><span class="leave-dot" style="display:inline-block;padding:1px 6px;background:#E6F1FB;color:#0C447C">연차</span></span>
+      <span style="font-size:12px;color:#888780;display:flex;align-items:center;gap:4px"><span class="leave-dot" style="display:inline-block;padding:1px 6px;background:#E1F5EE;color:#085041">반차(오전)</span></span>
+      <span style="font-size:12px;color:#888780;display:flex;align-items:center;gap:4px"><span class="leave-dot" style="display:inline-block;padding:1px 6px;background:#EEEDFE;color:#3C3489">반차(오후)</span></span>
+      <span style="font-size:12px;color:#888780;display:flex;align-items:center;gap:4px"><span class="leave-dot" style="display:inline-block;padding:1px 6px;background:#FAEEDA;color:#633806">병가</span></span>
+      <span style="font-size:12px;color:#888780;display:flex;align-items:center;gap:4px"><span class="leave-dot" style="display:inline-block;padding:1px 6px;background:#F1EFE8;color:#5F5E5A">대기중</span></span>
+    </div>
+  </div>
+
+  <!-- 결근 -->
+  <div class="section" id="tab-absence">
+    <div class="info-box">
+      결근을 기록하면 해당 월의 연차 적립이 자동으로 취소됩니다.<br>
+      예: 3월에 결근 기록 → 3월 만근 실패 → 다음 적립 주기에 반영
+    </div>
+    <div class="card">
+      <div class="section-title">결근 기록 추가</div>
+      <div class="form-row">
+        <div class="form-group"><label>팀원</label><select id="abs-member"></select></div>
+        <div class="form-group"><label>결근 날짜</label><input type="date" id="abs-date"></div>
+      </div>
+      <div class="form-group" style="margin-bottom:10px"><label>사유 (선택)</label>
+        <input type="text" id="abs-note" placeholder="무단결근, 개인 사정 등">
+      </div>
+      <button class="btn btn-primary" onclick="addAbsence()">결근 기록</button>
+    </div>
+    <div class="card">
+      <div class="section-title">결근 내역</div>
+      <div class="filter-row">
+        <select id="abs-filter-m" onchange="renderAbsences()"><option value="">전체 팀원</option></select>
+      </div>
+      <table>
+        <thead><tr><th>이름</th><th>날짜</th><th>해당 월</th><th>사유</th><th>영향</th><th></th></tr></thead>
+        <tbody id="abs-tbody"></tbody>
+      </table>
+      <div id="abs-empty" class="empty" style="display:none">결근 기록이 없습니다.</div>
+    </div>
+  </div>
+
+  <!-- 내역 -->
+  <div class="section" id="tab-history">
+    <div class="filter-row">
+      <select id="hist-m" onchange="renderHistory()"><option value="">전체 팀원</option></select>
+      <select id="hist-mo" onchange="renderHistory()">
+        <option value="">전체 기간</option>
+        <option value="1">1월</option><option value="2">2월</option><option value="3">3월</option>
+        <option value="4">4월</option><option value="5">5월</option><option value="6">6월</option>
+        <option value="7">7월</option><option value="8">8월</option><option value="9">9월</option>
+        <option value="10">10월</option><option value="11">11월</option><option value="12">12월</option>
+      </select>
+      <select id="hist-s" onchange="renderHistory()">
+        <option value="">전체 상태</option><option value="approved">승인</option>
+        <option value="pending">대기</option><option value="rejected">반려</option>
+      </select>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>이름</th><th>종류</th><th>날짜</th><th>일수</th><th>상태</th><th>사유</th><th></th></tr></thead>
+        <tbody id="hist-tbody"></tbody>
+      </table>
+      <div id="hist-empty" class="empty" style="display:none">내역이 없습니다.</div>
+    </div>
+  </div>
+
+  <!-- 팀원 -->
+  <div class="section" id="tab-settings">
+    <div class="card">
+      <div class="section-title">팀원 추가</div>
+      <div class="form-row">
+        <div class="form-group"><label>이름</label><input type="text" id="new-name" placeholder="홍길동"></div>
+        <div class="form-group"><label>부서</label><input type="text" id="new-dept" placeholder="개발팀"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>입사일</label><input type="date" id="new-joindate"></div>
+        <div class="form-group" style="justify-content:flex-end">
+          <label style="visibility:hidden">-</label>
+          <button class="btn btn-primary" onclick="addMember()" style="width:auto">추가</button>
+        </div>
+      </div>
+    </div>
+    <div class="card"><div class="section-title">팀원 목록</div><div id="member-list"></div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── 설정 ───────────────────────────────────────────────
+const LS_URL_KEY = 'leaveAppScriptUrl_v2';
+let SCRIPT_URL   = localStorage.getItem(LS_URL_KEY) || '';
+
+let members  = [];
+let requests = [];
+let absences = [];
+let accruals = [];
+let calNavY  = new Date().getFullYear();
+let calNavM  = new Date().getMonth() + 1;
+let currentTab = 'overview';
+
+const TYPE_LABEL = {annual:'연차','half-am':'반차(오전)','half-pm':'반차(오후)',sick:'병가'};
+const TYPE_BG    = {annual:'#E6F1FB','half-am':'#E1F5EE','half-pm':'#EEEDFE',sick:'#FAEEDA'};
+const TYPE_TC    = {annual:'#0C447C','half-am':'#085041','half-pm':'#3C3489',sick:'#633806'};
+const STATUS_LABEL = {pending:'대기',approved:'승인',rejected:'반려'};
+const AVATARBG=['#E6F1FB','#E1F5EE','#FBEAF0','#FAEEDA','#EEEDFE','#FAECE7','#EAF3DE'];
+const AVATARTX=['#0C447C','#085041','#721B36','#633806','#3C3489','#712B13','#27500A'];
+const BARCOLORS=['#378ADD','#1D9E75','#D4537E','#BA7517','#534AB7','#D85A30','#639922'];
+const bg=i=>AVATARBG[i%AVATARBG.length];
+const tx=i=>AVATARTX[i%AVATARTX.length];
+const bc=i=>BARCOLORS[i%BARCOLORS.length];
+
+// ── 연차 계산 헬퍼 ──────────────────────────────────────
+function getTotalAccrued(mid) {
+  return accruals.filter(a=>String(a.memberId)===String(mid)&&Number(a.accrued)>0).reduce((s,a)=>s+Number(a.accrued),0);
+}
+function getUsed(mid) {
+  return requests.filter(r=>String(r.memberId)===String(mid)&&r.status==='approved').reduce((s,r)=>s+Number(r.days),0);
+}
+function getRemain(mid) { return Math.max(0, getTotalAccrued(mid) - getUsed(mid)); }
+
+// ── URL 설정 ────────────────────────────────────────────
+function saveUrl() {
+  const val=document.getElementById('script-url-input').value.trim();
+  if(!val){showToast('URL을 입력해주세요');return;}
+  SCRIPT_URL=val;localStorage.setItem(LS_URL_KEY,val);
+  document.getElementById('setup-banner').style.display='none';
+  loadAll();
+}
+
+// ── API ────────────────────────────────────────────────
+async function api(method, data) {
+  if(!SCRIPT_URL){document.getElementById('setup-banner').style.display='block';return null;}
+  const btn=document.getElementById('sync-btn');
+  btn.classList.add('loading');
+  try {
+    let res;
+    if(method==='GET') res=await fetch(`${SCRIPT_URL}?action=getAll`);
+    else res=await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify(data)});
+    const json=await res.json();
+    btn.classList.remove('loading');
+    if(json.error){showToast('오류: '+json.error);return null;}
+    return json;
+  } catch(e) {
+    btn.classList.remove('loading');
+    showToast('연결 오류. URL을 확인해주세요.');
+    return null;
+  }
+}
+
+async function loadAll() {
+  const data=await api('GET');
+  if(!data) return;
+  members  = (data.members  ||[]).map(m=>({...m,id:Number(m.id)}));
+  requests = (data.requests ||[]).map(r=>({...r,id:Number(r.id),memberId:Number(r.memberId),days:Number(r.days)}));
+  absences = (data.absences ||[]).map(a=>({...a,id:Number(a.id),memberId:Number(a.memberId)}));
+  accruals = (data.accruals ||[]).map(a=>({...a,memberId:Number(a.memberId),accrued:Number(a.accrued)}));
+  updateAllSelects();
+  renderCurrentTab();
+  updatePendingBadge();
+}
+
+async function recalcAll() {
+  const res=await api('POST',{action:'recalcAccruals'});
+  if(res){showToast('연차 적립이 재계산되었습니다');await loadAll();}
+}
+
+// ── 현황 ───────────────────────────────────────────────
+function renderOverview() {
+  const totalAccrued = members.reduce((s,m)=>s+getTotalAccrued(m.id),0);
+  const totalUsed    = members.reduce((s,m)=>s+getUsed(m.id),0);
+  const totalRemain  = members.reduce((s,m)=>s+getRemain(m.id),0);
+  const pending      = requests.filter(r=>r.status==='pending').length;
+  document.getElementById('sum-metrics').innerHTML=`
+    <div class="metric"><div class="metric-label">총 적립 연차</div><div class="metric-value">${totalAccrued}일</div><div class="metric-sub">${members.length}명</div></div>
+    <div class="metric"><div class="metric-label">사용 완료</div><div class="metric-value">${totalUsed}일</div><div class="metric-sub">${totalAccrued?Math.round(totalUsed/totalAccrued*100):0}%</div></div>
+    <div class="metric"><div class="metric-label">잔여 연차</div><div class="metric-value">${totalRemain}일</div><div class="metric-sub">이월 포함</div></div>
+    <div class="metric"><div class="metric-label">승인 대기</div><div class="metric-value">${pending}건</div><div class="metric-sub">&nbsp;</div></div>`;
+
+  document.getElementById('ov-tbody').innerHTML = members.length===0
+    ? '<tr><td colspan="7" class="empty">팀원을 추가해주세요.</td></tr>'
+    : members.map((m,i)=>{
+        const accrued=getTotalAccrued(m.id);
+        const used=getUsed(m.id);
+        const remain=getRemain(m.id);
+        const pct=accrued?Math.round(used/accrued*100):0;
+        const badgeCls=remain<=3?'badge-red':remain<=6?'badge-amber':'badge-green';
+        const pendingCnt=requests.filter(r=>String(r.memberId)===String(m.id)&&r.status==='pending').length;
+        const joinStr=m.joinDate?String(m.joinDate).slice(0,10):'-';
+        return `<tr>
+          <td><div style="display:flex;align-items:center;gap:8px">
+            <div class="avatar" style="background:${bg(i)};color:${tx(i)}">${m.name[0]}</div>
+            <span>${m.name}</span>
+            ${pendingCnt?`<span class="badge badge-amber" style="font-size:10px">대기${pendingCnt}</span>`:''}
+          </div></td>
+          <td style="color:#888780;font-size:12px">${m.dept}</td>
+          <td style="color:#888780;font-size:12px;white-space:nowrap">${joinStr}</td>
+          <td>${accrued}일</td><td>${used}일</td>
+          <td><span class="badge ${badgeCls}">${remain}일</span></td>
+          <td><div style="display:flex;align-items:center;gap:6px;min-width:80px">
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${bc(i)}"></div></div>
+            <span style="font-size:11px;color:#888780">${pct}%</span>
+          </div></td></tr>`;
+      }).join('');
+
+  // 월별 적립 현황
+  renderAccrualDetail();
+}
+
+function renderAccrualDetail() {
+  const el = document.getElementById('accrual-detail');
+  if(!members.length){el.innerHTML='<div class="empty">팀원 데이터 없음</div>';return;}
+  const allYMs = [...new Set(accruals.map(a=>a.yearMonth))].sort().reverse().slice(0,12);
+  if(!allYMs.length){el.innerHTML='<div class="empty">적립 내역 없음</div>';return;}
+  el.innerHTML=allYMs.map(ym=>{
+    const rows=accruals.filter(a=>a.yearMonth===ym);
+    const chips=rows.map(a=>{
+      const m=members.find(x=>String(x.id)===String(a.memberId));
+      if(!m) return '';
+      const cls=Number(a.accrued)>0?'badge-green':'badge-red';
+      const label=Number(a.accrued)>0?'+1일':'결근';
+      return `<span class="badge ${cls}" style="margin:2px">${m.name} ${label}</span>`;
+    }).join('');
+    return `<div class="accrual-row"><span style="font-size:13px;font-weight:500;min-width:70px">${ym}</span><div style="flex:1">${chips}</div></div>`;
+  }).join('');
+}
+
+// ── 신청 ───────────────────────────────────────────────
+function calcPreview() {
+  const type=document.getElementById('req-type').value;
+  if(type.startsWith('half')){document.getElementById('req-preview').textContent='0.5일 사용';return;}
+  const s=document.getElementById('req-start').value,e=document.getElementById('req-end').value;
+  if(!s||!e){document.getElementById('req-preview').textContent='';return;}
+  const d=calcWD(s,e);
+  document.getElementById('req-preview').textContent=d>0?`총 ${d}일 사용 (주말 제외)`:'';
+}
+function onTypeChange() {
+  const t=document.getElementById('req-type').value,h=t.startsWith('half');
+  document.getElementById('date-range-row').style.display=h?'none':'grid';
+  document.getElementById('half-date-row').style.display=h?'grid':'none';
+  if(h) document.getElementById('req-half-time').value=t==='half-am'?'am':'pm';
+  calcPreview();
+}
+function calcWD(s,e){let d=0,c=new Date(s),en=new Date(e);while(c<=en){const w=c.getDay();if(w!==0&&w!==6)d++;c.setDate(c.getDate()+1);}return d;}
+
+async function submitRequest() {
+  const mid=parseInt(document.getElementById('req-member').value);
+  const type=document.getElementById('req-type').value;
+  const reason=document.getElementById('req-reason').value.trim();
+  const m=members.find(x=>x.id===mid);
+  if(!m){showToast('팀원을 선택해주세요');return;}
+  const isHalf=type.startsWith('half');
+  const start=isHalf?document.getElementById('req-half-date').value:document.getElementById('req-start').value;
+  const end=isHalf?start:document.getElementById('req-end').value;
+  const days=isHalf?0.5:calcWD(start,end);
+  if(!start){showToast('날짜를 입력해주세요');return;}
+  if(days<=0){showToast('날짜를 확인해주세요');return;}
+  if(!reason){showToast('사유를 입력해주세요');return;}
+  const pendingDays=requests.filter(r=>String(r.memberId)===String(mid)&&r.status==='pending').reduce((s,r)=>s+r.days,0);
+  if(getRemain(mid)-pendingDays<days){showToast(`잔여 연차 부족 (잔여 ${getRemain(mid)}일)`);return;}
+  const res=await api('POST',{action:'addRequest',data:{memberId:mid,type,start,end,days,reason}});
+  if(res){document.getElementById('req-reason').value='';showToast(`${m.name} ${TYPE_LABEL[type]} 신청 완료`);await loadAll();renderMyRequests();}
+}
+
+function renderMyRequests() {
+  const mid=parseInt(document.getElementById('req-member').value)||0;
+  const mine=requests.filter(r=>String(r.memberId)===String(mid)).sort((a,b)=>String(b.start).localeCompare(String(a.start))).slice(0,8);
+  const el=document.getElementById('my-requests-list');
+  if(!mine.length){el.innerHTML='<div class="empty">신청 내역이 없습니다.</div>';return;}
+  el.innerHTML=mine.map(r=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #e0ddd6">
+      <span class="badge ${r.status==='approved'?'badge-green':r.status==='rejected'?'badge-red':'badge-amber'}">${STATUS_LABEL[r.status]}</span>
+      <span style="font-size:13px;color:#888780">${TYPE_LABEL[r.type]}</span>
+      <span style="font-size:13px;flex:1">${r.start}${r.start!==r.end?' ~ '+r.end:''}</span>
+      <span style="font-size:13px;color:#888780">${r.days}일</span>
+      ${r.status==='pending'?`<button class="btn btn-sm" onclick="cancelRequest(${r.id})" style="color:#888780">취소</button>`:''}
+    </div>`).join('');
+}
+async function cancelRequest(id){const res=await api('POST',{action:'deleteRequest',data:{id}});if(res){showToast('취소되었습니다');await loadAll();renderMyRequests();}}
+
+// ── 승인 ───────────────────────────────────────────────
+function renderApprove() {
+  const filter=document.getElementById('ap-filter').value;
+  const mid=document.getElementById('ap-member').value;
+  const list=requests.filter(r=>{
+    if(filter==='pending'&&r.status!=='pending') return false;
+    if(filter==='approved'&&r.status!=='approved') return false;
+    if(filter==='rejected'&&r.status!=='rejected') return false;
+    if(mid&&String(r.memberId)!==mid) return false;
+    return true;
+  }).sort((a,b)=>String(b.start).localeCompare(String(a.start)));
+  const el=document.getElementById('approve-list');
+  if(!list.length){el.innerHTML=`<div class="empty">${filter==='pending'?'대기 중인 신청이 없습니다.':'내역이 없습니다.'}</div>`;return;}
+  const borderFor={pending:'#EF9F27',approved:'#639922',rejected:'#E24B4A'};
+  el.innerHTML=list.map(r=>{
+    const m=members.find(x=>x.id===Number(r.memberId));
+    const mi=members.findIndex(x=>x.id===Number(r.memberId));
+    return `<div class="req-card ${r.status}" style="border-left-color:${borderFor[r.status]}">
+      <div class="req-header">
+        <div class="avatar" style="background:${bg(mi<0?0:mi)};color:${tx(mi<0?0:mi)}">${m?m.name[0]:'?'}</div>
+        <strong style="font-size:14px">${m?m.name:'-'}</strong>
+        <span style="font-size:12px;color:#888780">${m?m.dept:''}</span>
+        <span class="badge ${r.status==='approved'?'badge-green':r.status==='rejected'?'badge-red':'badge-amber'}" style="margin-left:auto">${STATUS_LABEL[r.status]}</span>
+      </div>
+      <div class="req-meta">
+        <span class="badge badge-blue" style="margin-right:6px">${TYPE_LABEL[r.type]}</span>
+        ${r.start}${r.start!==r.end?' ~ '+r.end:''} · ${r.days}일
+        ${r.approvedAt?` · ${r.status==='approved'?'승인':'반려'}: ${r.approvedAt}`:''}
+      </div>
+      ${r.reason?`<div style="font-size:12px;color:#888780;padding:6px 10px;background:#f5f5f3;border-radius:8px">${r.reason}</div>`:''}
+      ${r.status==='pending'?`<div class="req-actions">
+        <button class="btn btn-approve btn-sm" onclick="decide(${r.id},'approved')">승인</button>
+        <button class="btn btn-reject btn-sm" onclick="decide(${r.id},'rejected')">반려</button>
+      </div>`:''}
+    </div>`;
+  }).join('');
+}
+async function decide(id,status){
+  const r=requests.find(x=>x.id===id);const m=members.find(x=>x.id===Number(r?.memberId));
+  const res=await api('POST',{action:'updateRequest',data:{id,status,approvedAt:new Date().toISOString().slice(0,10)}});
+  if(res){showToast(`${m?.name||''}의 신청이 ${status==='approved'?'승인':'반려'}되었습니다`);await loadAll();renderApprove();}
+}
+
+// ── 캘린더 ─────────────────────────────────────────────
+function calNav(d){calNavM+=d;if(calNavM>12){calNavM=1;calNavY++;}if(calNavM<1){calNavM=12;calNavY--;}renderCal();}
+function renderCal(){
+  const y=calNavY,m=calNavM;
+  document.getElementById('cal-title').textContent=`${y}년 ${m}월`;
+  const filterM=document.getElementById('cal-filter').value;
+  const filterS=document.getElementById('cal-status').value;
+  const statusOK=filterS==='all'?['approved','pending']:['approved'];
+  const relevant=requests.filter(r=>{
+    const rd=new Date(r.start),re=new Date(r.end);
+    const inM=(rd.getFullYear()===y&&rd.getMonth()+1===m)||(re.getFullYear()===y&&re.getMonth()+1===m);
+    if(!inM) return false;
+    if(filterM&&String(r.memberId)!==filterM) return false;
+    return statusOK.includes(r.status);
+  });
+  const getEvts=d=>{const ds=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;return relevant.filter(r=>ds>=r.start&&ds<=r.end);};
+  const todayStr=new Date().toISOString().slice(0,10);
+  const startDow=new Date(y,m-1,1).getDay();
+  const daysInM=new Date(y,m,0).getDate();
+  document.getElementById('cal-heads').innerHTML=['일','월','화','수','목','금','토'].map((h,i)=>`<div class="cal-head" style="${i===0?'color:#E24B4A':i===6?'color:#378ADD':''}">${h}</div>`).join('');
+  let html='';
+  for(let i=0;i<startDow;i++) html+=`<div class="cal-day empty"></div>`;
+  for(let d=1;d<=daysInM;d++){
+    const ds=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dow=new Date(y,m-1,d).getDay();
+    const evts=getEvts(d);
+    html+=`<div class="cal-day${ds===todayStr?' today':''}${(dow===0||dow===6)?' weekend':''}">
+      <div class="day-num">${d}</div>
+      ${evts.slice(0,2).map(r=>{
+        const mn=members.find(x=>x.id===Number(r.memberId));
+        const dotBg=r.status==='pending'?'#F1EFE8':TYPE_BG[r.type]||'#E6F1FB';
+        const dotC=r.status==='pending'?'#5F5E5A':TYPE_TC[r.type]||'#0C447C';
+        return `<span class="leave-dot" style="background:${dotBg};color:${dotC}">${mn?mn.name[0]:''} ${TYPE_LABEL[r.type]||''}</span>`;
+      }).join('')}
+      ${evts.length>2?`<span style="font-size:9px;color:#b4b2a9">+${evts.length-2}</span>`:''}
+    </div>`;
+  }
+  document.getElementById('cal-body').innerHTML=html;
+}
+
+// ── 결근 ───────────────────────────────────────────────
+async function addAbsence(){
+  const mid=parseInt(document.getElementById('abs-member').value);
+  const date=document.getElementById('abs-date').value;
+  const note=document.getElementById('abs-note').value.trim();
+  const m=members.find(x=>x.id===mid);
+  if(!m){showToast('팀원을 선택해주세요');return;}
+  if(!date){showToast('날짜를 입력해주세요');return;}
+  // 중복 체크
+  const dup=absences.find(a=>String(a.memberId)===String(mid)&&String(a.absenceDate).slice(0,10)===date);
+  if(dup){showToast('이미 결근 기록이 있습니다');return;}
+  const res=await api('POST',{action:'addAbsence',data:{memberId:mid,absenceDate:date,note}});
+  if(res){document.getElementById('abs-note').value='';showToast(`${m.name} ${date} 결근 기록 완료`);await loadAll();renderAbsences();}
+}
+
+async function deleteAbsence(id){
+  const res=await api('POST',{action:'deleteAbsence',data:{id}});
+  if(res){showToast('삭제되었습니다');await loadAll();renderAbsences();}
+}
+
+function renderAbsences(){
+  const fm=document.getElementById('abs-filter-m').value;
+  const list=absences.filter(a=>!fm||String(a.memberId)===fm)
+    .sort((a,b)=>String(b.absenceDate).localeCompare(String(a.absenceDate)));
+  const tbody=document.getElementById('abs-tbody');
+  const empty=document.getElementById('abs-empty');
+  if(!list.length){tbody.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  tbody.innerHTML=list.map(a=>{
+    const m=members.find(x=>x.id===Number(a.memberId));
+    const ym=String(a.absenceDate).slice(0,7);
+    // 해당 월 적립 영향
+    const accrualRow=accruals.find(ac=>String(ac.memberId)===String(a.memberId)&&ac.yearMonth===ym);
+    const impact=accrualRow&&Number(accrualRow.accrued)===0?'<span class="badge badge-red">적립 취소</span>':'<span class="badge badge-gray">적립 없음</span>';
+    return `<tr>
+      <td>${m?m.name:'-'}</td>
+      <td style="white-space:nowrap">${String(a.absenceDate).slice(0,10)}</td>
+      <td style="color:#888780">${ym}</td>
+      <td style="color:#888780;font-size:12px">${a.note||'-'}</td>
+      <td>${impact}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="deleteAbsence(${a.id})">삭제</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── 내역 ───────────────────────────────────────────────
+function renderHistory(){
+  const fm=document.getElementById('hist-m').value;
+  const fmo=document.getElementById('hist-mo').value;
+  const fs=document.getElementById('hist-s').value;
+  const list=requests.filter(r=>{
+    if(fm&&String(r.memberId)!==fm) return false;
+    if(fmo&&new Date(r.start).getMonth()+1!=fmo) return false;
+    if(fs&&r.status!==fs) return false;
+    return true;
+  }).sort((a,b)=>String(b.start).localeCompare(String(a.start)));
+  const tbody=document.getElementById('hist-tbody');
+  const empty=document.getElementById('hist-empty');
+  if(!list.length){tbody.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  tbody.innerHTML=list.map(r=>{
+    const m=members.find(x=>x.id===Number(r.memberId));
+    return `<tr>
+      <td>${m?m.name:'-'}</td>
+      <td><span class="badge badge-blue">${TYPE_LABEL[r.type]}</span></td>
+      <td style="white-space:nowrap">${r.start}${r.start!==r.end?' ~ '+r.end:''}</td>
+      <td>${r.days}일</td>
+      <td><span class="badge ${r.status==='approved'?'badge-green':r.status==='rejected'?'badge-red':'badge-amber'}">${STATUS_LABEL[r.status]}</span></td>
+      <td style="color:#888780;font-size:12px">${r.reason||'-'}</td>
+      <td><button class="btn btn-sm" onclick="delReq(${r.id})" style="color:#888780">삭제</button></td>
+    </tr>`;
+  }).join('');
+}
+async function delReq(id){const res=await api('POST',{action:'deleteRequest',data:{id}});if(res){showToast('삭제되었습니다');await loadAll();renderHistory();}}
+
+// ── 팀원 ───────────────────────────────────────────────
+async function addMember(){
+  const name=document.getElementById('new-name').value.trim();
+  const dept=document.getElementById('new-dept').value.trim();
+  const joinDate=document.getElementById('new-joindate').value;
+  if(!name){showToast('이름을 입력해주세요');return;}
+  if(!joinDate){showToast('입사일을 입력해주세요');return;}
+  const res=await api('POST',{action:'addMember',data:{name,dept:dept||'미지정',joinDate}});
+  if(res){document.getElementById('new-name').value='';document.getElementById('new-dept').value='';document.getElementById('new-joindate').value='';showToast(`${name} 추가 완료`);await loadAll();renderSettings();}
+}
+async function removeMember(id){
+  const m=members.find(x=>x.id===id);
+  if(!confirm(`${m?.name}을(를) 삭제할까요?`)) return;
+  const res=await api('POST',{action:'removeMember',data:{id}});
+  if(res){showToast('삭제되었습니다');await loadAll();renderSettings();}
+}
+function renderSettings(){
+  const el=document.getElementById('member-list');
+  if(!members.length){el.innerHTML='<div class="empty">팀원이 없습니다.</div>';return;}
+  el.innerHTML=members.map((m,i)=>`
+    <div class="member-chip">
+      <div class="avatar" style="background:${bg(i)};color:${tx(i)}">${m.name[0]}</div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:500">${m.name}</div>
+        <div style="font-size:12px;color:#888780">${m.dept} · 입사 ${m.joinDate?String(m.joinDate).slice(0,10):'-'} · 적립 ${getTotalAccrued(m.id)}일 · 잔여 ${getRemain(m.id)}일</div>
+      </div>
+      <button class="btn btn-sm" onclick="removeMember(${m.id})" style="color:#888780">삭제</button>
+    </div>`).join('');
+}
+
+// ── 탭 공통 ────────────────────────────────────────────
+const TABS=['overview','request','approve','calendar','absence','history','settings'];
+function updatePendingBadge(){const n=requests.filter(r=>r.status==='pending').length;const b=document.getElementById('pending-badge');b.textContent=n;b.style.display=n>0?'inline-flex':'none';}
+function renderCurrentTab(){
+  if(currentTab==='overview') renderOverview();
+  else if(currentTab==='request') renderMyRequests();
+  else if(currentTab==='approve') renderApprove();
+  else if(currentTab==='calendar') renderCal();
+  else if(currentTab==='absence') renderAbsences();
+  else if(currentTab==='history') renderHistory();
+  else if(currentTab==='settings') renderSettings();
+}
+function sw(name){
+  currentTab=name;
+  TABS.forEach(t=>{
+    document.getElementById('tab-'+t).classList.toggle('active',t===name);
+    document.getElementById('btab-'+t).classList.toggle('active',t===name);
+  });
+  if(name==='request'){updateAllSelects();const today=new Date().toISOString().slice(0,10);document.getElementById('req-start').value=today;document.getElementById('req-end').value=today;document.getElementById('req-half-date').value=today;renderMyRequests();}
+  renderCurrentTab();
+}
+function updateAllSelects(){
+  ['req-member','ap-member','cal-filter','hist-m','abs-member','abs-filter-m'].forEach(id=>{
+    const sel=document.getElementById(id);if(!sel) return;
+    const prev=sel.value;
+    const hasAll=id!=='req-member'&&id!=='abs-member';
+    sel.innerHTML=(hasAll?'<option value="">전체 팀원</option>':'')+members.map(m=>`<option value="${m.id}">${m.name}${(id==='req-member'||id==='abs-member')?' ('+m.dept+')':''}</option>`).join('');
+    if(prev) sel.value=prev;
+  });
+}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+
+// ── 초기화 ──────────────────────────────────────────────
+(function init(){
+  const today=new Date().toISOString().slice(0,10);
+  document.getElementById('req-start').value=today;
+  document.getElementById('req-end').value=today;
+  document.getElementById('req-half-date').value=today;
+  document.getElementById('abs-date').value=today;
+  calNavY=new Date().getFullYear();calNavM=new Date().getMonth()+1;
+  if(!SCRIPT_URL) document.getElementById('setup-banner').style.display='block';
+  else loadAll();
+})();
+</script>
+</body>
+</html>
